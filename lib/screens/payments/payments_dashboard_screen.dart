@@ -6,8 +6,9 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/formatters.dart';
 import '../../providers/wallet_provider.dart';
-import '../../providers/domain_providers.dart';
-import '../../models/award.dart';
+import '../../models/order.dart';
+import '../../services/order_service.dart';
+import 'order_payment_sheet.dart';
 import '../../models/transaction.dart';
 
 class PaymentsDashboardScreen extends ConsumerStatefulWidget {
@@ -22,10 +23,13 @@ class _PaymentsDashboardScreenState
     extends ConsumerState<PaymentsDashboardScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  final _orders = OrderService();
+  late Future<List<Order>> _orderList;
 
   @override
   void initState() {
     super.initState();
+    _orderList = _orders.list();
     _tabController = TabController(length: 3, vsync: this);
   }
 
@@ -35,237 +39,19 @@ class _PaymentsDashboardScreenState
     super.dispose();
   }
 
-  void _openPayModal(BuildContext context, Award award) {
-    String method = 'wallet';
-    final utrCtl = TextEditingController();
-
-    showModalBottomSheet(
+  Future<void> _openPayModal(BuildContext context, Order order) async {
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => Container(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 20,
-          ),
-          decoration: const BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFCBD5E1),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Settle Balance Invoice',
-                    style: AppTextStyles.heading(
-                      size: 17,
-                      weight: FontWeight.w800,
-                    ),
-                  ),
-                  Text(
-                    Formatters.formatINR(award.balanceDueInr),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.destructive,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Invoice: ${award.id} • ${award.sellerCompany}',
-                style: AppTextStyles.captionMuted,
-              ),
-              const SizedBox(height: 16),
-
-              // Payment Method Options
-              _payOption(
-                'Scrapify EMD Wallet',
-                'Instant settlement using linked funds',
-                Icons.account_balance_wallet_outlined,
-                'wallet',
-                method,
-                () => setModalState(() => method = 'wallet'),
-              ),
-              _payOption(
-                'UPI / QR Code',
-                'Instant clearance via GPay, PhonePe, Paytm',
-                Icons.qr_code_2,
-                'upi',
-                method,
-                () => setModalState(() => method = 'upi'),
-              ),
-              _payOption(
-                'NEFT / RTGS / Corporate NetBanking',
-                'Direct escrow transfer with UTR proof upload',
-                Icons.account_balance_outlined,
-                'neft',
-                method,
-                () => setModalState(() => method = 'neft'),
-              ),
-
-              if (method == 'neft') ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.appBg,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'VIRTUAL ESCROW ACCOUNT DETAILS',
-                        style: TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF64748B),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        'Escrow account instructions are supplied by the payment API for the selected award.',
-                        style: TextStyle(fontSize: 11.5, color: AppColors.navy),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: utrCtl,
-                  decoration: const InputDecoration(
-                    labelText: 'Bank Reference UTR / Transaction No',
-                    hintText: 'e.g. HDFC0001928374',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () async {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Payment processing is unavailable until the settlement API is enabled.',
-                        ),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.auction,
-                    foregroundColor: AppColors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppSpacing.radiusXl),
-                    ),
-                  ),
-                  child: Text(
-                    'Pay ${Formatters.formatINR(award.balanceDueInr)}',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => OrderPaymentSheet(order: order, service: _orders),
     );
-  }
-
-  Widget _payOption(
-    String title,
-    String desc,
-    IconData icon,
-    String val,
-    String selected,
-    VoidCallback onTap,
-  ) {
-    final isSel = val == selected;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSel
-              ? AppColors.navy.withValues(alpha: 0.04)
-              : AppColors.white,
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-          border: Border.all(
-            color: isSel ? AppColors.navy : AppColors.cardBorder,
-            width: isSel ? 1.5 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              color: isSel ? AppColors.auction : const Color(0xFF64748B),
-              size: 22,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                      color: AppColors.navy,
-                    ),
-                  ),
-                  Text(desc, style: AppTextStyles.captionMuted),
-                ],
-              ),
-            ),
-            Radio.adaptive(
-              value: val,
-              // ignore: deprecated_member_use
-              groupValue: selected,
-              // ignore: deprecated_member_use
-              activeColor: AppColors.auction,
-              // ignore: deprecated_member_use
-              onChanged: (_) => onTap(),
-            ),
-          ],
-        ),
-      ),
-    );
+    if (!mounted) return;
+    setState(() => _orderList = _orders.list());
   }
 
   @override
   Widget build(BuildContext context) {
     final wallet = ref.watch(walletBalanceProvider).valueOrNull;
-    final awards = ref.watch(awardsProvider);
     final transactionsAsync = ref.watch(transactionsProvider);
 
     return Scaffold(
@@ -275,6 +61,13 @@ class _PaymentsDashboardScreenState
         backgroundColor: AppColors.navy,
         foregroundColor: AppColors.white,
         elevation: 0,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh order payment status',
+            onPressed: () => setState(() => _orderList = _orders.list()),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -397,68 +190,104 @@ class _PaymentsDashboardScreenState
               controller: _tabController,
               children: [
                 // Pay Balance Invoices
-                ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 10, 20, 80),
-                  itemCount: awards.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 12),
-                  itemBuilder: (ctx, i) {
-                    final a = awards[i];
-                    return Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.radius2xl,
+                FutureBuilder<List<Order>>(
+                  future: _orderList,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Center(
+                        child: TextButton(
+                          onPressed: () =>
+                              setState(() => _orderList = _orders.list()),
+                          child: const Text('Could not load orders. Retry'),
                         ),
-                        border: Border.all(color: AppColors.cardBorder),
-                        boxShadow: AppColors.shadowSm,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      );
+                    }
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final orders = snapshot.data!
+                        .where(
+                          (order) =>
+                              order.status == 'awaiting_payment' ||
+                              order.paidAt != null,
+                        )
+                        .toList();
+                    if (orders.isEmpty) {
+                      return const Center(
+                        child: Text('No auction payments yet.'),
+                      );
+                    }
+                    return ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 80),
+                      itemCount: orders.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 12),
+                      itemBuilder: (ctx, i) {
+                        final a = orders[i];
+                        return Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.white,
+                            borderRadius: BorderRadius.circular(
+                              AppSpacing.radius2xl,
+                            ),
+                            border: Border.all(color: AppColors.cardBorder),
+                            boxShadow: AppColors.shadowSm,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(a.id, style: AppTextStyles.mono),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(a.code, style: AppTextStyles.mono),
+                                  Text(
+                                    Formatters.formatINR(a.balanceDueInr),
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w900,
+                                      color: AppColors.destructive,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(a.title, style: AppTextStyles.labelLarge),
+                              const SizedBox(height: 4),
                               Text(
-                                Formatters.formatINR(a.balanceDueInr),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  color: AppColors.destructive,
+                                a.paidAt != null
+                                    ? 'Payment verified'
+                                    : a.paymentStatus == 'pending'
+                                    ? 'Awaiting finance review'
+                                    : 'Balance due',
+                                style: AppTextStyles.captionMuted,
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: () => _openPayModal(context, a),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.navy,
+                                    foregroundColor: AppColors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(
+                                        AppSpacing.radiusLg,
+                                      ),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Payment details',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(a.auctionTitle, style: AppTextStyles.labelLarge),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Seller: ${a.sellerCompany} • Net Balance',
-                            style: AppTextStyles.captionMuted,
-                          ),
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: () => _openPayModal(context, a),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.navy,
-                                foregroundColor: AppColors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    AppSpacing.radiusLg,
-                                  ),
-                                ),
-                              ),
-                              child: const Text(
-                                'Pay Net Balance',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     );
                   },
                 ),

@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../core/network/api_client.dart';
 import '../core/network/api_endpoints.dart';
 import '../models/order.dart';
@@ -6,9 +7,10 @@ class OrderService {
   final _api = ApiClient();
 
   Future<List<Order>> list({String? status}) async {
-    final data = await _api.get(Endpoints.orders, queryParameters: {
-      'status': ?status,
-    });
+    final data = await _api.get(
+      Endpoints.orders,
+      queryParameters: {'status': ?status},
+    );
     return (data['data'] as List?)
             ?.map((e) => Order.fromJson(e as Map<String, dynamic>))
             .toList() ??
@@ -20,28 +22,40 @@ class OrderService {
     return Order.fromJson(data['order'] as Map<String, dynamic>? ?? data);
   }
 
-  Future<Order> pay(String code, {
-    required String method,
-    String? reference,
-  }) async {
-    final data = await _api.post(Endpoints.orderPay(code), data: {
-      'method': method,
-      'reference': ?reference,
-    });
-    return Order.fromJson(data['order'] as Map<String, dynamic>? ?? {});
+  Future<Map<String, dynamic>> paymentDetails() async {
+    final data = await _api.get(Endpoints.platformConfig);
+    return data['auction_payment_details'] as Map<String, dynamic>? ?? {};
   }
 
-  Future<void> schedulePickup(String code, {
+  Future<void> submitPayment(
+    String code, {
+    required String transactionId,
+    required String proofPath,
+  }) async {
+    await _api.uploadFile(
+      Endpoints.orderPay(code),
+      data: FormData.fromMap({
+        'transaction_id': transactionId,
+        'proof': await MultipartFile.fromFile(proofPath),
+      }),
+    );
+  }
+
+  Future<void> schedulePickup(
+    String code, {
     required String windowStart,
     required String windowEnd,
     String? warehouse,
     String? note,
   }) async {
-    await _api.post(Endpoints.orderPickup(code), data: {
-      'window_start': windowStart,
-      'window_end': windowEnd,
-      'warehouse': ?warehouse,
-      'note': ?note,
-    });
+    await _api.post(
+      Endpoints.orderPickup(code),
+      data: {
+        'window_start': windowStart,
+        'window_end': windowEnd,
+        'warehouse': ?warehouse,
+        'note': ?note,
+      },
+    );
   }
 }

@@ -41,7 +41,6 @@ import '../../screens/seller/my_auctions_screen.dart';
 import '../../screens/seller/template_upload_screen.dart';
 import '../../screens/customer/reg_status_screen.dart';
 import '../../screens/customer/auction_register_screen.dart';
-import '../../screens/customer/payable_summary_screen.dart';
 import '../../screens/customer/refund_tracker_screen.dart';
 import '../../screens/customer/emd_ledger_screen.dart';
 import '../../screens/customer/emd_lock_screen.dart';
@@ -308,18 +307,7 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: '/payable-summary',
-        builder: (ctx, state) {
-          final extra = state.extra as Map<String, dynamic>? ?? {};
-          return RoleGuard(
-            allowedRoles: {'buyer'},
-            child: PayableSummaryScreen(
-              auctionTitle: extra['auctionTitle'] as String? ?? '',
-              h1Value: (extra['h1Value'] as num?)?.toDouble() ?? 0,
-              emdAmount: (extra['emdAmount'] as num?)?.toDouble() ?? 0,
-              onBack: () => ctx.pop(),
-            ),
-          );
-        },
+        redirect: (_, _) => '/payments',
       ),
       GoRoute(
         path: '/refund-tracker',

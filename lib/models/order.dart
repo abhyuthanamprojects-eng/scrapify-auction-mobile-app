@@ -13,6 +13,9 @@ class Order {
   final String status;
   final String? paymentDueAt;
   final String? paidAt;
+  final String? paymentStatus;
+  final String? paymentReference;
+  final String? paymentRejection;
   final String? handoverOtp;
   final OrderPickup? pickup;
   final OrderWeighbridge? weighbridge;
@@ -33,6 +36,9 @@ class Order {
     this.status = 'awaiting_payment',
     this.paymentDueAt,
     this.paidAt,
+    this.paymentStatus,
+    this.paymentReference,
+    this.paymentRejection,
     this.handoverOtp,
     this.pickup,
     this.weighbridge,
@@ -40,37 +46,40 @@ class Order {
   });
 
   factory Order.fromJson(Map<String, dynamic> json) => Order(
-        code: json['id'] as String? ?? json['code'] as String? ?? '',
-        auctionId: json['auction_id'] as String? ?? '',
-        lotId: json['lot_id'] as String?,
-        title: json['title'] as String? ?? '',
-        vendorId: json['vendor_id'] as String? ?? '',
-        winningAmountInr:
-            (json['winning_amount_inr'] as num?)?.toDouble() ?? 0,
-        emdAppliedInr: (json['emd_applied_inr'] as num?)?.toDouble() ?? 0,
-        gstAmountInr: (json['gst_amount_inr'] as num?)?.toDouble() ?? 0,
-        tcsAmountInr: (json['tcs_amount_inr'] as num?)?.toDouble() ?? 0,
-        totalAmountInr: (json['total_amount_inr'] as num?)?.toDouble() ?? 0,
-        balanceDueInr: (json['balance_due_inr'] as num?)?.toDouble() ?? 0,
-        status: json['status'] as String? ?? 'awaiting_payment',
-        paymentDueAt: json['payment_due_at'] as String?,
-        paidAt: json['paid_at'] as String?,
-        handoverOtp: json['handover_otp'] as String?,
-        pickup: json['pickup'] != null
-            ? OrderPickup.fromJson(json['pickup'] as Map<String, dynamic>)
-            : null,
-        weighbridge: json['weighbridge'] != null
-            ? OrderWeighbridge.fromJson(
-                json['weighbridge'] as Map<String, dynamic>)
-            : null,
-        documents: (json['documents'] as List?)
-                ?.map((e) =>
-                    OrderDocument.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            [],
-      );
+    code: json['id'] as String? ?? json['code'] as String? ?? '',
+    auctionId: json['auction_id'] as String? ?? '',
+    lotId: json['lot_id'] as String?,
+    title: json['title'] as String? ?? '',
+    vendorId: json['vendor_id'] as String? ?? '',
+    winningAmountInr: (json['winning_amount_inr'] as num?)?.toDouble() ?? 0,
+    emdAppliedInr: (json['emd_applied_inr'] as num?)?.toDouble() ?? 0,
+    gstAmountInr: (json['gst_amount_inr'] as num?)?.toDouble() ?? 0,
+    tcsAmountInr: (json['tcs_amount_inr'] as num?)?.toDouble() ?? 0,
+    totalAmountInr: (json['total_amount_inr'] as num?)?.toDouble() ?? 0,
+    balanceDueInr: (json['balance_due_inr'] as num?)?.toDouble() ?? 0,
+    status: json['status'] as String? ?? 'awaiting_payment',
+    paymentDueAt: json['payment_due_at'] as String?,
+    paidAt: json['paid_at'] as String?,
+    paymentStatus: json['payment_submission']?['status'] as String?,
+    paymentReference: json['payment_submission']?['transaction_id'] as String?,
+    paymentRejection:
+        json['payment_submission']?['rejection_reason'] as String?,
+    handoverOtp: json['handover_otp'] as String?,
+    pickup: json['pickup'] != null
+        ? OrderPickup.fromJson(json['pickup'] as Map<String, dynamic>)
+        : null,
+    weighbridge: json['weighbridge'] != null
+        ? OrderWeighbridge.fromJson(json['weighbridge'] as Map<String, dynamic>)
+        : null,
+    documents:
+        (json['documents'] as List?)
+            ?.map((e) => OrderDocument.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+  );
 
-  bool get isPaid => status == 'paid' || status == 'pickup_scheduled' || status == 'picked_up';
+  bool get isPaid =>
+      status == 'paid' || status == 'pickup_scheduled' || status == 'picked_up';
 }
 
 class OrderPickup {
@@ -87,11 +96,11 @@ class OrderPickup {
   });
 
   factory OrderPickup.fromJson(Map<String, dynamic> json) => OrderPickup(
-        windowStart: json['window_start'] as String?,
-        windowEnd: json['window_end'] as String?,
-        warehouse: json['warehouse'] as String?,
-        status: json['status'] as String? ?? 'scheduled',
-      );
+    windowStart: json['window_start'] as String?,
+    windowEnd: json['window_end'] as String?,
+    warehouse: json['warehouse'] as String?,
+    status: json['status'] as String? ?? 'scheduled',
+  );
 }
 
 class OrderWeighbridge {
@@ -120,7 +129,7 @@ class OrderDocument {
   const OrderDocument({required this.type, required this.fileName});
 
   factory OrderDocument.fromJson(Map<String, dynamic> json) => OrderDocument(
-        type: json['type'] as String? ?? '',
-        fileName: json['file_name'] as String? ?? '',
-      );
+    type: json['type'] as String? ?? '',
+    fileName: json['file_name'] as String? ?? '',
+  );
 }
