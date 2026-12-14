@@ -7,17 +7,20 @@ authorization must be implemented in those separate systems.
 
 ## Implemented here
 
-Screenshot and screen-recording protection is temporarily disabled in the
-native app while QA captures test evidence. Set
-`screenCaptureProtectionEnabled` to `true` in the Android and iOS entry points
-before the production release.
+Screenshot and screen-recording protection is currently disabled in the v1
+native entrypoints (`android/app/src/main/kotlin/com/scrapify/auction/MainActivity.kt`
+and `ios/Runner/AppDelegate.swift`, intentionally removed in commits `2399f07`
+and `09315e7` for v1 release capture). Restore Android `FLAG_SECURE` and the
+iOS `UIScreen.capturedDidChangeNotification` / background privacy overlay and
+rebuild with Flutter SDK / Xcode before shipping screenshot protection in a
+future release.
 
-- Android applies `FLAG_SECURE` before Flutter creates its window. This blocks
-  screenshots and prevents sensitive recent-app thumbnails on supported Android
-  versions.
-- iOS observes active screen capture and displays a privacy overlay. It also
-  masks the app while backgrounded so App Switcher snapshots do not expose the
-  current screen.
+- When enabled, Android applies `FLAG_SECURE` before Flutter creates its
+  window to block screenshots and sensitive recent-app thumbnails on supported
+  Android versions.
+- When enabled, iOS observes active screen capture and displays a privacy
+  overlay, and masks the app while backgrounded so App Switcher snapshots do
+  not expose the current screen.
 - iOS screenshot notifications are logged as deterrence/telemetry. Apple
   delivers that notification after the screenshot, so it is not prevention.
 - The wallet action has explicit finite width constraints and cannot propagate
