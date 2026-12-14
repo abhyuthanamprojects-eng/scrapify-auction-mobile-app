@@ -21,7 +21,7 @@ for file in api.js init .vscode/ini .vscode/ink .vscode/tasks.json android/servi
   fi
 done
 
-while IFS= read -r file; do
+while IFS= read -r -d '' file; do
   case "$file" in
     pubspec.lock|package-lock.json|*.lock|vendor/*|node_modules/*) continue ;;
   esac
@@ -29,7 +29,7 @@ while IFS= read -r file; do
     echo "Security scan found an oversized source line (possible injected payload): $file" >&2
     exit 1
   fi
-done < <(git ls-files)
+done < <(git grep -I -lz -e '')
 
 failed=0
 for pattern in "${patterns[@]}"; do
