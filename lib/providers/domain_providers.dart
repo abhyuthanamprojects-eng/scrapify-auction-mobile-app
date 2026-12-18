@@ -73,26 +73,24 @@ final fulfilmentsProvider = FutureProvider<List<FulfilmentRecord>>((ref) async {
 
 // Disputes
 final disputesProvider =
-    StateNotifierProvider<DisputesNotifier, List<DisputeItem>>((ref) {
+    StateNotifierProvider.autoDispose<DisputesNotifier, AsyncValue<List<DisputeItem>>>((ref) {
       return DisputesNotifier();
     });
 
-class DisputesNotifier extends StateNotifier<List<DisputeItem>> {
-  DisputesNotifier() : super(const []);
+class DisputesNotifier extends StateNotifier<AsyncValue<List<DisputeItem>>> {
+  DisputesNotifier() : super(const AsyncLoading()) { reload(); }
+
+  Future<void> reload() async {
+    state = const AsyncLoading();
+    final next = await AsyncValue.guard(() async =>
+      (await AuctionService().listDisputes()).map(DisputeItem.fromJson).toList());
+    if (mounted) state = next;
+  }
 
   Future<void> addDispute(Map<String, dynamic> body) async {
     final result = await AuctionService().raiseDispute(body);
-    final item = DisputeItem(
-      id: result['code'] ?? result['id'] ?? '',
-      auctionCode: body['auction_code'] ?? '',
-      auctionTitle: body['auction_title'] ?? '',
-      orderNumber: body['order_id'] ?? '',
-      title: body['subject'] ?? '',
-      description: body['description'] ?? '',
-      status: DisputeStatus.raised,
-      createdDate: DateTime.now().toIso8601String().split('T').first,
-    );
-    state = [item, ...state];
+    final item = DisputeItem.fromJson(Map<String, dynamic>.from(result['data'] as Map));
+    if (mounted) state = AsyncData([item, ...?state.valueOrNull]);
   }
 }
 

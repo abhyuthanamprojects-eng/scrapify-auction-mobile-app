@@ -219,6 +219,19 @@ class AuctionService {
   }
 
   // Disputes & Arbitration
+  Future<List<Map<String, dynamic>>> listDisputes() async {
+    final rows = <Map<String, dynamic>>[];
+    var page = 1;
+    while (true) {
+      final response = await _api.get(Endpoints.disputes, queryParameters: {'page': page, 'per_page': 100});
+      rows.addAll((response['data'] as List? ?? []).map((row) => Map<String, dynamic>.from(row)));
+      final lastPage = int.tryParse('${response['meta']?['last_page'] ?? 1}') ?? 1;
+      if (page >= lastPage) break;
+      page++;
+    }
+    return rows;
+  }
+
   Future<Map<String, dynamic>> raiseDispute(Map<String, dynamic> body) async {
     return await _api.post(Endpoints.disputes, data: body);
   }

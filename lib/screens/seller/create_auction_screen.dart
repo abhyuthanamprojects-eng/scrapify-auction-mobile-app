@@ -2375,11 +2375,11 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
         'emd_amount':
             double.tryParse(_emdAmountController.text.trim()) ?? 10000,
         'schedule_start':
-            _scheduleStart?.toIso8601String() ??
-            DateTime.now().add(const Duration(hours: 24)).toIso8601String(),
+            _scheduleStart?.toUtc().toIso8601String() ??
+            DateTime.now().add(const Duration(hours: 24)).toUtc().toIso8601String(),
         'schedule_end':
-            _scheduleEnd?.toIso8601String() ??
-            DateTime.now().add(const Duration(hours: 48)).toIso8601String(),
+            _scheduleEnd?.toUtc().toIso8601String() ??
+            DateTime.now().add(const Duration(hours: 48)).toUtc().toIso8601String(),
         'inspection_date': _inspectionDateController.text.trim(),
         'inspection_time': _inspectionTimeController.text.trim(),
         'inspection_location': _inspectionLocationController.text.trim(),

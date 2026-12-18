@@ -42,6 +42,7 @@ class _NewDisputeScreenState extends ConsumerState<NewDisputeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(disputesProvider);
     return Scaffold(
       backgroundColor: AppColors.appBg,
       appBar: AppBar(

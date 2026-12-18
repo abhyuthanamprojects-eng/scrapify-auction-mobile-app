@@ -23,17 +23,26 @@ class DisputesScreen extends ConsumerWidget {
         foregroundColor: AppColors.white,
         elevation: 0,
       ),
-      body: disputes.isEmpty
-          ? Center(
-              child: EmptyState(
+      body: disputes.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Could not load claims. Please try again.'),
+          TextButton(onPressed: () => ref.read(disputesProvider.notifier).reload(), child: const Text('Retry')),
+        ])),
+        data: (disputes) => RefreshIndicator(
+          onRefresh: () => ref.read(disputesProvider.notifier).reload(),
+          child: disputes.isEmpty
+          ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+              EmptyState(
                 icon: Icons.shield_outlined,
                 title: 'No disputes filed',
                 subtitle:
                     'All orders and contracts are proceeding without active claims.',
               ),
-            )
+            ])
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+              physics: const AlwaysScrollableScrollPhysics(),
               itemCount: disputes.length,
               separatorBuilder: (_, _) => const SizedBox(height: 14),
               itemBuilder: (ctx, i) {
@@ -41,6 +50,8 @@ class DisputesScreen extends ConsumerWidget {
                 return _buildDisputeCard(context, d);
               },
             ),
+        ),
+      ),
     );
   }
 
@@ -146,12 +157,18 @@ class DisputesScreen extends ConsumerWidget {
       case DisputeStatus.resolved:
         bg = AppColors.success.withValues(alpha: 0.12);
         fg = AppColors.success;
-        label = 'Resolved (Refund Approved)';
+        label = st.label;
         break;
       case DisputeStatus.rejected:
       case DisputeStatus.closed:
+      case DisputeStatus.revoked:
         bg = AppColors.destructive.withValues(alpha: 0.12);
         fg = AppColors.destructive;
+        label = st.label;
+        break;
+      default:
+        bg = AppColors.auction.withValues(alpha: 0.12);
+        fg = AppColors.auction;
         label = st.label;
         break;
     }
