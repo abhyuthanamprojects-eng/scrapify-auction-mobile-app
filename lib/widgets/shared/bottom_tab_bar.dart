@@ -16,16 +16,16 @@ class BottomTabBar extends StatelessWidget {
 
   List<_TabItem> get _items => isSeller
       ? const [
-          _TabItem(Icons.home_rounded, 'Home'),
+          _TabItem(Icons.home_rounded, 'Dashboard'),
           _TabItem(Icons.gavel_rounded, 'My Auctions'),
-          _TabItem(Icons.storefront_rounded, 'Market'),
-          _TabItem(Icons.notifications_none_rounded, 'Notices'),
+          _TabItem(Icons.storefront_rounded, 'Marketplace'),
+          _TabItem(Icons.notifications_none_rounded, 'Notifications'),
           _TabItem(Icons.person_rounded, 'Profile'),
         ]
       : const [
           _TabItem(Icons.home_rounded, 'Home'),
-          _TabItem(Icons.gavel_rounded, 'Events'),
-          _TabItem(Icons.receipt_long_rounded, 'Bids'),
+          _TabItem(Icons.gavel_rounded, 'Auctions'),
+          _TabItem(Icons.receipt_long_rounded, 'My Bids'),
           _TabItem(Icons.local_shipping_rounded, 'Orders'),
           _TabItem(Icons.person_rounded, 'Profile'),
         ];
@@ -73,14 +73,17 @@ class BottomTabBar extends StatelessWidget {
                   : AppColors.whiteWithOpacity(0.5),
             ),
             const SizedBox(height: 2),
-            Text(
-              item.label,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-                color: isActive
-                    ? AppColors.auction
-                    : AppColors.whiteWithOpacity(0.5),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.label,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+                  color: isActive
+                      ? AppColors.auction
+                      : AppColors.whiteWithOpacity(0.5),
+                ),
               ),
             ),
           ],
