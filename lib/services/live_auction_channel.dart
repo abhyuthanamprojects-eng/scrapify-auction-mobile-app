@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../core/network/api_config.dart';
+import '../core/network/api_client.dart';
 import '../models/bid.dart';
 
 class LiveAuctionChannel {
@@ -45,21 +46,11 @@ class LiveAuctionChannel {
         host: ApiConfig.reverbHost,
         port: ApiConfig.reverbPort,
         path: '/app/${ApiConfig.reverbKey}',
+        queryParameters: {'protocol': '7', 'client': 'flutter', 'version': '1.0'},
       );
 
       _channel = WebSocketChannel.connect(uri);
       await _channel!.ready;
-      _connected = true;
-      _setReconnecting(false);
-      _reconnectTimer?.cancel();
-      _reconnectTimer = null;
-
-      // Subscribe to the auction's public channel
-      _channel!.sink.add(jsonEncode({
-        'event': 'pusher:subscribe',
-        'data': {'channel': 'auction.$auctionCode'},
-      }));
-
       _sub = _channel!.stream.listen(
         _handleMessage,
         onError: (_) {
@@ -92,7 +83,18 @@ class LiveAuctionChannel {
           ? jsonDecode(msg['data'] as String) as Map<String, dynamic>
           : msg['data'] as Map<String, dynamic>? ?? {};
 
-      if (event == 'bid.placed') {
+      if (event == 'pusher:ping') {
+        _channel?.sink.add(jsonEncode({'event': 'pusher:pong', 'data': {}}));
+      } else if (event == 'pusher:connection_established') {
+        unawaited(_subscribe(data['socket_id'] as String));
+      } else if (event == 'pusher_internal:subscription_succeeded') {
+        _connected = true;
+        _setReconnecting(false);
+        _reconnectTimer?.cancel();
+        _reconnectTimer = null;
+      } else if (event == 'pusher:error' || event == 'pusher:subscription_error') {
+        _fallbackToPolling();
+      } else if (event == 'bid.placed') {
         final bidData = data['bid'] as Map<String, dynamic>? ?? {};
         _bidController.add(Bid.fromBroadcast(bidData));
         if (data['auction'] != null) {
@@ -105,6 +107,26 @@ class LiveAuctionChannel {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('[WS] Parse error: $e');
+    }
+  }
+
+  Future<void> _subscribe(String socketId) async {
+    final channel = _channel;
+    final code = _auctionCode;
+    if (channel == null || code == null) return;
+    try {
+      final name = 'private-auction.$code';
+      final auth = await ApiClient().post('/broadcasting/auth', data: {
+        'socket_id': socketId,
+        'channel_name': name,
+      });
+      if (_channel != channel || _auctionCode != code) return;
+      channel.sink.add(jsonEncode({
+        'event': 'pusher:subscribe',
+        'data': {'channel': name, 'auth': auth['auth']},
+      }));
+    } catch (_) {
+      if (_channel == channel) _fallbackToPolling();
     }
   }
 
