@@ -477,7 +477,13 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen> {
 
             // Notice Alert Banner
             if (_pauseMessage != null)
-              Padding(padding: const EdgeInsets.all(12), child: Text('Bidding paused · $_pauseMessage${_resumeAt == null ? '' : ' · Resumes ${_resumeAt!.toLocal()}'}')),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: const Color(0xFF263A55), borderRadius: BorderRadius.circular(12)),
+                child: Text('Bidding paused · $_pauseMessage${_resumeAt == null ? '' : ' · Resumes ${_resumeAt!.toLocal()}'}',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+              ),
             if (_bannerNotice != null)
               Container(
                 width: double.infinity,
