@@ -24,7 +24,10 @@ class Bid {
         auctionId: json['auction_id']?.toString() ?? '',
         subLotId: json['sub_lot_id'] as String?,
         vendorId: json['vendor_id']?.toString() ?? '',
-        vendorName: json['vendor_name'] as String? ?? '',
+        vendorName: json['is_mine'] == true
+            ? 'You'
+            : (json['bidder_display_name'] as String? ??
+                json['vendor_name'] as String? ?? 'Participant'),
         amountInr: (json['amount_inr'] as num?)?.toDouble() ?? 0,
         isProxy: json['is_proxy'] as bool? ?? false,
         at: DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime.now(),

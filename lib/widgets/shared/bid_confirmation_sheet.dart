@@ -11,7 +11,7 @@ class BidConfirmationSheet extends StatefulWidget {
   final double currentAmount;
   final double increment;
   final bool isReverse;
-  final VoidCallback onConfirm;
+  final Future<bool> Function() onConfirm;
 
   const BidConfirmationSheet({
     super.key,
@@ -32,7 +32,7 @@ class BidConfirmationSheet extends StatefulWidget {
     required double currentAmount,
     required double increment,
     bool isReverse = false,
-    required VoidCallback onConfirm,
+    required Future<bool> Function() onConfirm,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -259,8 +259,8 @@ class _BidConfirmationSheetState extends State<BidConfirmationSheet> {
                         ? null
                         : () async {
                             setState(() => _submitting = true);
-                            widget.onConfirm();
-                            Navigator.of(context).pop(true);
+                            final accepted = await widget.onConfirm();
+                            if (context.mounted) Navigator.of(context).pop(accepted);
                           },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: widget.isReverse ? AppColors.accentBlue : AppColors.auction,

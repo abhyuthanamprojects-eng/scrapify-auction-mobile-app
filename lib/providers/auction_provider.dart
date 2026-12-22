@@ -2,40 +2,57 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/auction.dart';
 import '../services/auction_service.dart';
 import '../services/watchlist_service.dart';
+import 'auth_provider.dart';
+import 'auction_refresh.dart';
 
 final _auctionService = AuctionService();
 final _watchlistService = WatchlistService();
 
-final auctionsProvider = FutureProvider.family<List<Auction>, AuctionFilter>(
+final auctionsProvider = FutureProvider.autoDispose.family<List<Auction>, AuctionFilter>(
   (ref, filter) async {
+    ref.watch(authProvider);
+    refreshAuctionListPeriodically(ref);
+    final statusSegment = switch (filter.status) {
+      'live' => 'live',
+      'upcoming' => 'upcoming',
+      _ => null,
+    };
     final result = await _auctionService.list(
-      segment: filter.segment,
+      segment: filter.segment ?? statusSegment,
       category: filter.category,
       search: filter.search,
       direction: filter.direction,
-      status: filter.status,
+      status: statusSegment == null ? filter.status : null,
+      invited: filter.invited,
     );
     return result.auctions;
   },
 );
 
-final liveAuctionsProvider = FutureProvider<List<Auction>>((ref) async {
+final liveAuctionsProvider = FutureProvider.autoDispose<List<Auction>>((ref) async {
+  ref.watch(authProvider);
+  refreshAuctionListPeriodically(ref);
   final result = await _auctionService.list(segment: 'live');
   return result.auctions;
 });
 
-final upcomingAuctionsProvider = FutureProvider<List<Auction>>((ref) async {
+final upcomingAuctionsProvider = FutureProvider.autoDispose<List<Auction>>((ref) async {
+  ref.watch(authProvider);
+  refreshAuctionListPeriodically(ref);
   final result = await _auctionService.list(segment: 'upcoming');
   return result.auctions;
 });
 
-final allAuctionsProvider = FutureProvider<List<Auction>>((ref) async {
+final allAuctionsProvider = FutureProvider.autoDispose<List<Auction>>((ref) async {
+  ref.watch(authProvider);
+  refreshAuctionListPeriodically(ref);
   final result = await _auctionService.list();
   return result.auctions;
 });
 
 final auctionDetailProvider =
-    FutureProvider.family<Auction, String>((ref, code) async {
+    FutureProvider.autoDispose.family<Auction, String>((ref, code) async {
+  ref.watch(authProvider);
   return _auctionService.show(code);
 });
 
@@ -78,6 +95,7 @@ class AuctionFilter {
   final String? direction;
   final String? status;
   final bool emdOnly;
+  final bool invited;
 
   const AuctionFilter({
     this.segment,
@@ -86,6 +104,7 @@ class AuctionFilter {
     this.direction,
     this.status,
     this.emdOnly = false,
+    this.invited = false,
   });
 
   @override
@@ -97,8 +116,8 @@ class AuctionFilter {
           search == other.search &&
           direction == other.direction &&
           status == other.status &&
-          emdOnly == other.emdOnly;
+          emdOnly == other.emdOnly && invited == other.invited;
 
   @override
-  int get hashCode => Object.hash(segment, category, search, direction, status, emdOnly);
+  int get hashCode => Object.hash(segment, category, search, direction, status, emdOnly, invited);
 }

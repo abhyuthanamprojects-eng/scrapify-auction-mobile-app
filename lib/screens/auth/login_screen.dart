@@ -83,6 +83,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           password: _passwordController.text,
           loginContext: _isBuyer ? 'buyer' : 'seller',
         );
+    if (!mounted) return;
     final state = ref.read(authProvider);
     if (state.isAuthenticated && mounted) {
       await _offerBiometricOptIn();
