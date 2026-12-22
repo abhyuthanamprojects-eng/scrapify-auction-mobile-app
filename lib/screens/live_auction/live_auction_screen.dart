@@ -31,6 +31,8 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen> {
   bool _isAutoBidEnabled = false;
   double _autoBidCeiling = 0;
   String? _bannerNotice;
+  String? _pauseMessage;
+  DateTime? _resumeAt;
   Timer? _tickerTimer;
   DateTime? _slotEndsAt;
   int _serverOffsetMs = 0;
@@ -88,16 +90,18 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen> {
       if (!mounted) return;
       setState(() {
         _auction = auction;
+        _pauseMessage = live['status'] == 'paused' ? (live['pause_message'] as String? ?? 'Auction paused') : null;
+        _resumeAt = DateTime.tryParse(live['resume_at'] as String? ?? '');
         _hasBids = ((live['bid_count'] as num?)?.toInt() ?? bids.length) > 0;
         _currentHighest = (live['current_highest_inr'] as num?)?.toDouble() ??
             (_hasBids ? auction.currentHighestInr : auction.startingPriceInr);
         _canBid = live['status'] == 'live' || live['status'] == 'extended';
-        _secondsRemaining = slotEndsAt == null
+        _secondsRemaining = slotEndsAt == null || live['status'] == 'paused'
             ? (live['seconds_remaining'] as num?)?.toInt() ?? 0
             : slotEndsAt.difference(DateTime.now().add(Duration(milliseconds: offset))).inSeconds.clamp(0, 999999);
         _bidders = (live['bidders'] as num?)?.toInt() ?? auction.bidders;
         _myRank = (live['own_rank'] as num?)?.toInt() ?? 0;
-        _slotEndsAt = slotEndsAt;
+        _slotEndsAt = live['status'] == 'paused' ? null : slotEndsAt;
         _serverOffsetMs = offset;
         _bidFeed
           ..clear()
@@ -125,13 +129,16 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen> {
         live['schedule_end'];
     final serverTime = DateTime.tryParse(live['server_time'] as String? ?? '');
     setState(() {
+      _pauseMessage = live['status'] == 'paused' ? (live['pause_message'] as String? ?? 'Auction paused') : null;
+      _resumeAt = DateTime.tryParse(live['resume_at'] as String? ?? '');
       _hasBids = ((live['bid_count'] as num?)?.toInt() ?? bids.length) > 0;
       _currentHighest = (live['current_highest_inr'] as num?)?.toDouble() ??
           (_hasBids ? _auction.currentHighestInr : _auction.startingPriceInr);
       _canBid = live['status'] == 'live' || live['status'] == 'extended';
       _bidders = (live['bidders'] as num?)?.toInt() ?? _bidders;
       _myRank = (live['own_rank'] as num?)?.toInt() ?? 0;
-      _slotEndsAt = DateTime.tryParse(end as String? ?? '');
+      _slotEndsAt = live['status'] == 'paused' ? null : DateTime.tryParse(end as String? ?? '');
+      if (live['status'] == 'paused') _secondsRemaining = (live['seconds_remaining'] as num?)?.toInt() ?? 0;
       if (serverTime != null) {
         _serverOffsetMs = serverTime.difference(DateTime.now()).inMilliseconds;
       }
@@ -469,6 +476,8 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen> {
             ),
 
             // Notice Alert Banner
+            if (_pauseMessage != null)
+              Padding(padding: const EdgeInsets.all(12), child: Text('Bidding paused · $_pauseMessage${_resumeAt == null ? '' : ' · Resumes ${_resumeAt!.toLocal()}'}')),
             if (_bannerNotice != null)
               Container(
                 width: double.infinity,
