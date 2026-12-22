@@ -48,8 +48,12 @@ class ApiClient {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    final token = await TokenStorage.read();
-    if (token != null) {
+    final explicitlyAnonymous = options.headers.containsKey('Authorization') &&
+        options.headers['Authorization'] == null;
+    final token = explicitlyAnonymous ? null : await TokenStorage.read();
+    if (explicitlyAnonymous) {
+      options.headers.remove('Authorization');
+    } else if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
     }
 

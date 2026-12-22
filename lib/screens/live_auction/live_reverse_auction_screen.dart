@@ -10,6 +10,8 @@ import '../../models/auction.dart';
 import '../../models/bid_receipt.dart';
 import '../../services/auction_service.dart';
 import '../../services/bid_service.dart';
+import '../../services/live_auction_updates.dart';
+import '../../models/bid.dart';
 import '../../widgets/shared/bid_confirmation_sheet.dart';
 
 class LiveReverseAuctionScreen extends ConsumerStatefulWidget {
@@ -34,6 +36,9 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
   DateTime? _lastBidAt;
   bool _loading = true;
   String? _loadError;
+  final _updates = LiveAuctionUpdates();
+  bool _hasBids = false;
+  bool _canBid = true;
 
   // Landed Cost inputs
   double _basePrice = 900000;
@@ -87,8 +92,11 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
       if (!mounted) return;
       setState(() {
         _auction = auction;
+        _hasBids = ((live['bid_count'] as num?)?.toInt() ?? bids.length) > 0;
         _currentL1 = (live['current_lowest_inr'] as num?)?.toDouble() ??
-            (live['current_price_inr'] as num?)?.toDouble() ?? auction.currentHighestInr;
+            (live['current_price_inr'] as num?)?.toDouble() ??
+            (_hasBids ? auction.currentHighestInr : auction.startingPriceInr);
+        _canBid = live['status'] == 'live' || live['status'] == 'extended';
         _secondsRemaining = slotEndsAt == null
             ? (live['seconds_remaining'] as num?)?.toInt() ?? 0
             : slotEndsAt.difference(DateTime.now().add(Duration(milliseconds: offset))).inSeconds.clamp(0, 999999);
@@ -102,10 +110,11 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
                 'vendor': bid.vendorName,
                 'amount': bid.amountInr,
                 'time': bid.at.toLocal().toString(),
-                'isMe': false,
+                'isMe': bid.vendorName == 'You',
               }));
         _loading = false;
       });
+      unawaited(_updates.start(auction.code, _applyUpdate));
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -115,18 +124,54 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
     }
   }
 
+  void _applyUpdate(Map<String, dynamic> live, List<Bid> bids) {
+    if (!mounted) return;
+    final end = (live['active_slot'] as Map<String, dynamic>?)?['ends_at'] ??
+        live['schedule_end'];
+    final serverTime = DateTime.tryParse(live['server_time'] as String? ?? '');
+    setState(() {
+      _hasBids = ((live['bid_count'] as num?)?.toInt() ?? bids.length) > 0;
+      _currentL1 = (live['current_lowest_inr'] as num?)?.toDouble() ??
+          (live['current_price_inr'] as num?)?.toDouble() ??
+          (_hasBids ? _auction.currentHighestInr : _auction.startingPriceInr);
+      _canBid = live['status'] == 'live' || live['status'] == 'extended';
+      _bidders = (live['bidders'] as num?)?.toInt() ?? _bidders;
+      _myRank = (live['own_rank'] as num?)?.toInt() ?? 0;
+      _slotEndsAt = DateTime.tryParse(end as String? ?? '');
+      if (serverTime != null) {
+        _serverOffsetMs = serverTime.difference(DateTime.now()).inMilliseconds;
+      }
+      _offerFeed
+        ..clear()
+        ..addAll(bids.map((bid) => {
+          'vendor': bid.vendorName,
+          'amount': bid.amountInr,
+          'time': bid.at.toLocal().toString(),
+          'isMe': bid.vendorName == 'You',
+        }));
+    });
+  }
+
   @override
   void dispose() {
     _tickerTimer?.cancel();
+    unawaited(_updates.dispose());
     super.dispose();
   }
 
-  Future<void> _submitOffer(double amount, {bool isAuto = false}) async {
+  Future<bool> _submitOffer(double amount, {bool isAuto = false}) async {
     try {
       final result = await BidService().placeBid(auctionCode: _auction.code, amount: amount);
-      if (!mounted) return;
-      final live = await AuctionService().liveState(_auction.code);
+      if (!mounted) return true;
+      Map<String, dynamic> live = {};
+      try {
+        live = await AuctionService().liveState(_auction.code);
+      } catch (_) {
+        // The offer was accepted even if the follow-up refresh fails.
+      }
+      if (!mounted) return true;
       setState(() {
+      _hasBids = true;
       _currentL1 = (live['current_lowest_inr'] as num?)?.toDouble() ??
           (live['current_price_inr'] as num?)?.toDouble() ?? result.currentHighest;
       _myRank = (live['own_rank'] as num?)?.toInt() ?? 0;
@@ -141,9 +186,10 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
         'isMe': true,
       });
       });
+      return true;
     } catch (error) {
-      if (!mounted) return;
-      setState(() => _bannerNotice = 'Offer rejected: $error');
+      if (mounted) setState(() => _bannerNotice = 'Offer rejected: $error');
+      return false;
     }
   }
 
@@ -333,7 +379,7 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
       );
     }
     final step = _auction.decrementInr > 0 ? _auction.decrementInr : 10000;
-    final nextValidOffer = _currentL1 - step;
+    final nextValidOffer = _hasBids ? _currentL1 - step : _auction.startingPriceInr;
     final isL1 = _myRank == 1;
 
     return Scaffold(
@@ -603,7 +649,7 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
                       final targetAmount = _currentL1 - dec;
                       return Expanded(
                         child: GestureDetector(
-                          onTap: _secondsRemaining <= 0 || targetAmount <= 0
+                          onTap: _secondsRemaining <= 0 || !_canBid || targetAmount <= 0
                               ? null
                               : () => _confirmAndSubmit(targetAmount),
                           child: Container(
@@ -631,7 +677,7 @@ class _LiveReverseAuctionScreenState extends ConsumerState<LiveReverseAuctionScr
                     width: double.infinity,
                     height: 54,
                     child: ElevatedButton(
-                      onPressed: _secondsRemaining <= 0
+                      onPressed: _secondsRemaining <= 0 || !_canBid || nextValidOffer <= 0
                           ? null
                           : () => _confirmAndSubmit(nextValidOffer),
                       style: ElevatedButton.styleFrom(
