@@ -27,7 +27,7 @@ class Bid {
         vendorName: json['is_mine'] == true
             ? 'You'
             : (json['bidder_display_name'] as String? ??
-                json['vendor_name'] as String? ?? 'Participant'),
+                json['bidder_alias'] as String? ?? 'Participant'),
         amountInr: (json['amount_inr'] as num?)?.toDouble() ?? 0,
         isProxy: json['is_proxy'] as bool? ?? false,
         at: DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime.now(),

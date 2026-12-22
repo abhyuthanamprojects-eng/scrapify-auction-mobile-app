@@ -135,6 +135,7 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
   final _initialSlotMinutesController = TextEditingController(text: '30');
   final _continuationSlotMinutesController = TextEditingController(text: '2');
   int _bidExtensionMinutes = 3;
+  bool _bidderPrivacy = false;
   final _maximumDurationMinutesController = TextEditingController(text: '120');
 
   @override
@@ -2009,6 +2010,13 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
           maxLines: 3,
         ),
         const SizedBox(height: 24),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Bidder name privacy'),
+          subtitle: const Text('On: mask company names. Off: eligible buyers can see company names. Fair bidding rules always apply. Final after submission.'),
+          value: _bidderPrivacy,
+          onChanged: (value) => setState(() => _bidderPrivacy = value),
+        ),
         Text('Live Auction Timing Policy', style: AppTextStyles.labelMedium),
         const SizedBox(height: 6),
         Text(
@@ -2448,6 +2456,7 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
       }
       await _auctionService.updateConfiguration(auctionCode, {
         'bid_extension_minutes': _bidExtensionMinutes,
+        'bidder_privacy': _bidderPrivacy,
         'emd_required':
             (double.tryParse(_emdAmountController.text.trim()) ?? 0) > 0,
         'emd_type': 'FIXED',

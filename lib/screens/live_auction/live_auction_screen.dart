@@ -594,7 +594,7 @@ class _LiveAuctionScreenState extends ConsumerState<LiveAuctionScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'LIVE BID STREAM (MASKED)',
+                    'LIVE BID STREAM',
                     style: TextStyle(fontFamily: 'monospace', fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF94A3B8)),
                   ),
                   TextButton.icon(
