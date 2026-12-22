@@ -493,6 +493,12 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
                 ),
               ),
 
+              if (ref.watch(authProvider).isAuthenticated &&
+                  !ref.watch(authProvider).isSeller &&
+                  !ref.watch(authProvider).isAdmin &&
+                  (auction.isLive || auction.status == AuctionStatus.published))
+                SliverToBoxAdapter(child: _buildJoinCard(auction)),
+
               // Tab Selector Strip
               SliverToBoxAdapter(
                 child: Container(
@@ -1359,6 +1365,91 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
     );
   }
 
+  Widget _buildJoinCard(Auction auction) {
+    final (label, action, _) = _buyerAction(auction);
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: AppColors.gradientNoir,
+        borderRadius: BorderRadius.circular(AppSpacing.radius2xl),
+        border: Border.all(color: AppColors.auction.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(children: [
+            Icon(Icons.gavel_rounded, color: AppColors.auction),
+            SizedBox(width: 8),
+            Expanded(child: Text('Join this auction', style: TextStyle(
+              color: AppColors.white, fontSize: 18, fontWeight: FontWeight.w800))),
+          ]),
+          const SizedBox(height: 10),
+          const Text('1. Accept the auction terms\n2. Complete required eligibility and EMD steps\n3. Enter the live room to bid when bidding opens',
+            style: TextStyle(color: Color(0xFFCBD5E1), height: 1.5)),
+          const SizedBox(height: 14),
+          SizedBox(width: double.infinity, child: ElevatedButton.icon(
+            onPressed: action,
+            icon: const Icon(Icons.login_rounded),
+            label: Text(label),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.auction, foregroundColor: AppColors.white),
+          )),
+        ],
+      ),
+    );
+  }
+
+  (String, VoidCallback?, Color) _buyerAction(Auction a) {
+    final isLive = a.isLive;
+
+    String ctaLabel;
+    VoidCallback onCta;
+    Color buttonColor = AppColors.auction;
+
+    if (!a.isRegistered) {
+      ctaLabel = a.registrationOpen
+          ? 'Register to participate'
+          : 'Registration closed — view only';
+      // Terms acceptance is the first server-side participation step. Once
+      // accepted, the refreshed auction contract exposes the EMD action.
+      onCta = a.registrationOpen
+          ? () => context.push('/terms/${a.code}')
+          : () {};
+      buttonColor = AppColors.navy;
+    } else if (!a.termsAccepted) {
+      ctaLabel = 'Accept Terms & Conditions';
+      onCta = () => context.push('/terms/${a.code}');
+    } else if (a.inspectionRequired) {
+      ctaLabel = 'Book Physical Inspection';
+      onCta = () => context.push('/inspection/${a.code}');
+    } else if (!a.emdPaid && a.emdAmountInr > 0) {
+      ctaLabel = 'Lock EMD (${Formatters.formatINR(a.emdAmountInr)})';
+      onCta = () => context.push('/emd/${a.code}');
+    } else if (a.direction == 'rfq') {
+      ctaLabel = 'Submit RFx / Technical Prequalification';
+      buttonColor = AppColors.purple;
+      onCta = () => context.push('/rfx/${a.code}');
+    } else if (isLive) {
+      ctaLabel = a.isReverse
+          ? 'Enter Live Reverse Auction'
+          : 'Enter Live Bidding Room';
+      buttonColor = a.isReverse ? AppColors.accentBlue : AppColors.auction;
+      onCta = () => context.push(
+        a.isReverse ? '/live-reverse/${a.code}' : '/live/${a.code}',
+      );
+    } else if (a.status == AuctionStatus.published) {
+      ctaLabel = 'View Auction Waiting Room';
+      buttonColor = AppColors.navy;
+      onCta = () => context.push('/waiting-room/${a.code}');
+    } else {
+      ctaLabel = 'View Auction Result';
+      buttonColor = AppColors.navy;
+      onCta = () => context.push('/won');
+    }
+
+    return (ctaLabel, (!a.isRegistered && !a.registrationOpen) ? null : onCta, buttonColor);
+  }
+
   Widget _buildStickyBottomCTA(BuildContext context, Auction a) {
     final auth = ref.watch(authProvider);
     final isAuthenticated = auth.isAuthenticated;
@@ -1439,48 +1530,7 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
       );
     }
 
-    final isLive = a.isLive;
-
-    String ctaLabel;
-    VoidCallback onCta;
-    Color buttonColor = AppColors.auction;
-
-    if (!a.isRegistered) {
-      ctaLabel = a.registrationOpen
-          ? 'Register to participate'
-          : 'Registration closed — view only';
-      // Terms acceptance is the first server-side participation step. Once
-      // accepted, the refreshed auction contract exposes the EMD action.
-      onCta = a.registrationOpen
-          ? () => context.push('/terms/${a.code}')
-          : () {};
-      buttonColor = AppColors.navy;
-    } else if (!a.termsAccepted) {
-      ctaLabel = 'Accept Terms & Conditions';
-      onCta = () => context.push('/terms/${a.code}');
-    } else if (a.inspectionRequired) {
-      ctaLabel = 'Book Physical Inspection';
-      onCta = () => context.push('/inspection/${a.code}');
-    } else if (!a.emdPaid && a.emdAmountInr > 0) {
-      ctaLabel = 'Lock EMD (${Formatters.formatINR(a.emdAmountInr)})';
-      onCta = () => context.push('/emd/${a.code}');
-    } else if (a.direction == 'rfq') {
-      ctaLabel = 'Submit RFx / Technical Prequalification';
-      buttonColor = AppColors.purple;
-      onCta = () => context.push('/rfx/${a.code}');
-    } else if (isLive) {
-      ctaLabel = a.isReverse
-          ? 'Enter Live Reverse Auction'
-          : 'Enter Live Bidding Room';
-      buttonColor = a.isReverse ? AppColors.accentBlue : AppColors.auction;
-      onCta = () => context.push(
-        a.isReverse ? '/live-reverse/${a.code}' : '/live/${a.code}',
-      );
-    } else {
-      ctaLabel = 'View Auction Result';
-      buttonColor = AppColors.navy;
-      onCta = () => context.push('/won');
-    }
+    final (ctaLabel, onCta, buttonColor) = _buyerAction(a);
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -1500,7 +1550,7 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
             child: SizedBox(
               height: 52,
               child: ElevatedButton(
-                onPressed: a.isRegistered || a.registrationOpen ? onCta : null,
+                onPressed: onCta,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: buttonColor,
                   foregroundColor: AppColors.white,

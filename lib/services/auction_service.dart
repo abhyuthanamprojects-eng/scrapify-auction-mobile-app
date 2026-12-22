@@ -91,7 +91,12 @@ class AuctionService {
     String code,
     Map<String, dynamic> body,
   ) async {
-    await _api.patch(Endpoints.auctionConfiguration(code), data: body);
+    final response = await _api.patch(Endpoints.auctionConfiguration(code), data: body);
+    final data = response['data'];
+    if (body['bidder_privacy'] == true &&
+        (data is! Map || data['bidder_privacy'] != true)) {
+      throw Exception('Bidder privacy could not be confirmed. The API must be updated before submission.');
+    }
   }
 
   Future<void> submit(String code) async {
