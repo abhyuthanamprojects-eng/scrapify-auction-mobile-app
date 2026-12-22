@@ -2059,6 +2059,13 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
         style: TextStyle(color: Colors.red.shade700),
       ),
       data: (categories) {
+        if (categories.isEmpty) {
+          return TextButton.icon(
+            onPressed: () => ref.invalidate(categoriesProvider),
+            icon: const Icon(Icons.refresh),
+            label: const Text('No categories available. Retry'),
+          );
+        }
         return DropdownButtonFormField<Category>(
           initialValue: _selectedCategory,
           decoration: const InputDecoration(hintText: 'Select category'),

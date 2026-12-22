@@ -251,6 +251,7 @@ class _AuctionsScreenState extends ConsumerState<AuctionsScreen>
       direction: _filterDirection,
       search: _searchQuery,
       emdOnly: _filterEmdOnly,
+      invited: isInvited,
     );
 
     final auctionsAsync = ref.watch(auctionsProvider(filter));
@@ -260,12 +261,7 @@ class _AuctionsScreenState extends ConsumerState<AuctionsScreen>
         var list = auctions;
         if (isInvited) {
           list = auctions
-              .where(
-                (a) =>
-                    a.isInvited ||
-                    a.code.contains('1048') ||
-                    a.code.contains('0872'),
-              )
+              .where((a) => a.isInvited)
               .toList();
         }
         if (list.isEmpty) {

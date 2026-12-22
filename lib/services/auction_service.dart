@@ -10,6 +10,26 @@ import '../models/lot.dart';
 class AuctionService {
   final _api = ApiClient();
 
+  Future<List<Auction>> myAuctions() async {
+    final auctions = <String, Auction>{};
+    var page = 1;
+    var lastPage = 1;
+    do {
+      final response = await _api.get('/my-auctions', queryParameters: {
+        'per_page': 100,
+        'page': page,
+      });
+      for (final row in (response['data'] as List? ?? const [])) {
+        final auction = Auction.fromJson(row as Map<String, dynamic>);
+        auctions[auction.code] = auction;
+      }
+      final meta = response['meta'] as Map?;
+      lastPage = (meta?['last_page'] as num?)?.toInt() ?? 1;
+      page++;
+    } while (page <= lastPage);
+    return auctions.values.toList();
+  }
+
   Future<({List<Auction> auctions, int total})> list({
     String? status,
     String? category,
@@ -17,6 +37,7 @@ class AuctionService {
     String? search,
     String? direction,
     bool mine = false,
+    bool invited = false,
     int perPage = 25,
     int page = 1,
   }) async {
@@ -29,6 +50,7 @@ class AuctionService {
         'search': ?search,
         'direction': ?direction,
         if (mine) 'mine': true,
+        if (invited) 'invited': true,
         'per_page': perPage,
         'page': page,
       },
