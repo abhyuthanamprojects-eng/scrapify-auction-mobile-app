@@ -134,6 +134,7 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
   final _contactEmailController = TextEditingController();
   final _initialSlotMinutesController = TextEditingController(text: '30');
   final _continuationSlotMinutesController = TextEditingController(text: '2');
+  int _bidExtensionMinutes = 3;
   final _maximumDurationMinutesController = TextEditingController(text: '120');
 
   @override
@@ -2015,6 +2016,13 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
           style: AppTextStyles.captionMuted,
         ),
         const SizedBox(height: 12),
+        DropdownButtonFormField<int>(
+          initialValue: _bidExtensionMinutes,
+          decoration: const InputDecoration(labelText: 'Time added after each accepted bid'),
+          items: [3, 5, 10].map((minutes) => DropdownMenuItem(value: minutes, child: Text('$minutes minutes'))).toList(),
+          onChanged: (value) { if (value != null) setState(() => _bidExtensionMinutes = value); },
+        ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -2347,6 +2355,15 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
       return;
     }
 
+    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Confirm auction timing'),
+      content: Text('Each accepted bid adds $_bidExtensionMinutes minutes, up to the maximum auction duration. This setting cannot be changed after submission.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Change')),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('OK')),
+      ],
+    ));
+    if (!mounted || confirmed != true) return;
     setState(() => _isSubmitting = true);
     try {
       final body = <String, dynamic>{
@@ -2430,6 +2447,7 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
         _createdAuctionCode = auctionCode;
       }
       await _auctionService.updateConfiguration(auctionCode, {
+        'bid_extension_minutes': _bidExtensionMinutes,
         'emd_required':
             (double.tryParse(_emdAmountController.text.trim()) ?? 0) > 0,
         'emd_type': 'FIXED',

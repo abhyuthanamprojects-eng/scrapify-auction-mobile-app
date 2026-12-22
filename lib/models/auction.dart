@@ -160,6 +160,9 @@ class Auction extends Equatable {
   final bool termsAccepted;
   final bool emdPaid;
   final bool isInvited;
+  final int? bidExtensionMinutes;
+  final String? pauseMessage;
+  final DateTime? resumeAt;
   final int? myRank;
   final double? myLastBidInr;
   final String? paymentTerms;
@@ -226,6 +229,9 @@ class Auction extends Equatable {
     this.termsAccepted = false,
     this.emdPaid = false,
     this.isInvited = false,
+    this.bidExtensionMinutes,
+    this.pauseMessage,
+    this.resumeAt,
     this.myRank,
     this.myLastBidInr,
     this.paymentTerms,
@@ -305,6 +311,9 @@ class Auction extends Equatable {
                 json['my_rank'] != null),
         registrationOpen: json['registration_open'] as bool? ?? true,
         isInvited: json['is_invited'] as bool? ?? false,
+        bidExtensionMinutes: (json['bid_extension_minutes'] as num?)?.toInt(),
+        pauseMessage: json['pause_message'] as String?,
+        resumeAt: DateTime.tryParse(json['resume_at'] as String? ?? ''),
         myRank: json['my_rank'] as int?,
         myLastBidInr: json['my_last_bid_inr'] != null ? _num(json['my_last_bid_inr']) : null,
         paymentTerms: json['payment_terms'] as String?,
@@ -488,6 +497,9 @@ class Auction extends Equatable {
         termsAccepted: termsAccepted ?? this.termsAccepted,
         emdPaid: emdPaid ?? this.emdPaid,
         isInvited: isInvited,
+        bidExtensionMinutes: bidExtensionMinutes,
+        pauseMessage: pauseMessage,
+        resumeAt: resumeAt,
         myRank: myRank ?? this.myRank,
         myLastBidInr: myLastBidInr ?? this.myLastBidInr,
         paymentTerms: paymentTerms,

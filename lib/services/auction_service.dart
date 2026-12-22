@@ -98,6 +98,17 @@ class AuctionService {
     await _api.post(Endpoints.auctionSubmit(code));
   }
 
+  Future<void> pause(String code, String reason, String message, DateTime? resumeAt) async {
+    await _api.post('/auctions/$code/pause', data: {
+      'reason': reason, 'message': message,
+      if (resumeAt != null) 'resume_at': resumeAt.toUtc().toIso8601String(),
+    });
+  }
+
+  Future<void> resume(String code) async {
+    await _api.post('/auctions/$code/resume');
+  }
+
   Future<({bool interested, int count})> markInterested(
     String code, {
     String? anonKey,
