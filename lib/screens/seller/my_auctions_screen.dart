@@ -7,6 +7,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../models/auction.dart';
 import '../../providers/seller_provider.dart';
 import '../../providers/auth_provider.dart';
+import 'auction_pause_controls.dart';
 import '../../widgets/shared/screen_header.dart';
 import '../../widgets/shared/status_chip.dart';
 import '../../widgets/shared/empty_state.dart';
@@ -218,6 +219,10 @@ class _SellerMyAuctionsScreenState
               ),
             ],
           ),
+          if (auction.status == AuctionStatus.live || auction.status == AuctionStatus.paused) ...[
+            const SizedBox(height: 8),
+            AuctionPauseControls(auction: auction),
+          ],
           if (auction.status == AuctionStatus.sentBack &&
               auction.reviewComment != null) ...[
             const SizedBox(height: 8),

@@ -233,7 +233,7 @@ class _AuctionWaitingRoomScreenState extends ConsumerState<AuctionWaitingRoomScr
                   const SizedBox(height: 12),
                   _ruleRow('Starting / Base Price', Formatters.formatINR(auction.startingPriceInr)),
                   _ruleRow(isReverse ? 'Minimum Decrement Step' : 'Minimum Increment Step', Formatters.formatINR(isReverse ? auction.decrementInr : auction.bidIncrementInr)),
-                  _ruleRow('Anti-Sniping Rule', 'Auto +3 mins extension if bid in final 3m'),
+                  _ruleRow('Bid extension', auction.bidExtensionMinutes == null ? 'See auction terms' : '${auction.bidExtensionMinutes} minutes added after each accepted bid, up to the maximum duration'),
                   _ruleRow('Currency & Taxes', 'INR (₹) • 18% GST Applicable on Invoice'),
                 ],
               ),
