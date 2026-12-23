@@ -10,6 +10,18 @@ import '../models/lot.dart';
 class AuctionService {
   final _api = ApiClient();
 
+  Future<List<Map<String, dynamic>>> getRfqSubmissions(String code) async {
+    final result = await _api.get('/auctions/$code/rfq-submissions');
+    return (result['data'] as List? ?? const []).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> submitRfqDocument(String code, List<int> bytes, String filename) async {
+    await _api.uploadFile('/auctions/$code/rfq-submissions', data: FormData.fromMap({
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
+      'template_version': '1',
+    }));
+  }
+
   Future<List<Auction>> myAuctions() async {
     final auctions = <String, Auction>{};
     var page = 1;

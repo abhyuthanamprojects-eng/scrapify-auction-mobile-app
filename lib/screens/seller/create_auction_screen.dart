@@ -134,6 +134,7 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
   final _contactEmailController = TextEditingController();
   final _initialSlotMinutesController = TextEditingController(text: '30');
   final _continuationSlotMinutesController = TextEditingController(text: '2');
+  bool _rfqRequired = false;
   int _bidExtensionMinutes = 3;
   bool _bidderPrivacy = false;
   final _maximumDurationMinutesController = TextEditingController(text: '120');
@@ -2017,6 +2018,13 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
           value: _bidderPrivacy,
           onChanged: (value) => setState(() => _bidderPrivacy = value),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Require RFQ approval'),
+          subtitle: const Text('Buyers upload a quotation PDF for admin approval before bidding.'),
+          value: _rfqRequired,
+          onChanged: (value) => setState(() => _rfqRequired = value),
+        ),
         Text('Live Auction Timing Policy', style: AppTextStyles.labelMedium),
         const SizedBox(height: 6),
         Text(
@@ -2455,6 +2463,8 @@ class _CreateAuctionScreenState extends ConsumerState<CreateAuctionScreen> {
         _createdAuctionCode = auctionCode;
       }
       await _auctionService.updateConfiguration(auctionCode, {
+        'rfq_required': _rfqRequired,
+        'rfq_mode': 'DOCUMENT',
         'bid_extension_minutes': _bidExtensionMinutes,
         'bidder_privacy': _bidderPrivacy,
         'emd_required':
