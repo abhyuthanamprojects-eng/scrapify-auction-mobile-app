@@ -1,3 +1,4 @@
+import '../../widgets/cards/rfq_document_card.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -493,6 +494,11 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
                 ),
               ),
 
+              if (ref.watch(authProvider).isAuthenticated &&
+                  !ref.watch(authProvider).isSeller &&
+                  !ref.watch(authProvider).isAdmin &&
+                  auction.rfqRequired)
+                SliverToBoxAdapter(child: RfqDocumentCard(auction: auction)),
               if (ref.watch(authProvider).isAuthenticated &&
                   !ref.watch(authProvider).isSeller &&
                   !ref.watch(authProvider).isAdmin &&
@@ -1403,7 +1409,7 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
     final isLive = a.isLive;
 
     String ctaLabel;
-    VoidCallback onCta;
+    VoidCallback? onCta;
     Color buttonColor = AppColors.auction;
 
     if (!a.isRegistered) {
@@ -1425,6 +1431,9 @@ class _LotDetailsScreenState extends ConsumerState<LotDetailsScreen>
     } else if (!a.emdPaid && a.emdAmountInr > 0) {
       ctaLabel = 'Lock EMD (${Formatters.formatINR(a.emdAmountInr)})';
       onCta = () => context.push('/emd/${a.code}');
+    } else if (a.rfqRequired && a.myRfqStatus != 'approved') {
+      ctaLabel = 'RFQ approval required';
+      onCta = null;
     } else if (a.direction == 'rfq') {
       ctaLabel = 'Submit RFx / Technical Prequalification';
       buttonColor = AppColors.purple;
