@@ -69,7 +69,7 @@ app.*.map.json
 *.freezed.dart
 *.mocks.dart
 lib/generated_plugin_registrant.dart
-branch_structure.json
 .gitignore
-config.bat
 node_modules
+.env
+.env.local
